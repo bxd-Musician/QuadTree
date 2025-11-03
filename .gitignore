@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# DLL compilado (opcional - puedes incluirlo o no)
+# quadtree_backend.dll
+
+# Visual Studio / C++
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.exp
+*.lib
+
+# Archivos temporales
+*.tmp
+*.log
+*.swp
+*~
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
