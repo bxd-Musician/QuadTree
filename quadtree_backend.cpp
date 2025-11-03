@@ -6,15 +6,13 @@
 #include <cmath>
 #include <algorithm>
 
-// --- Definiciones del QuadTree (Tu código, ligeramente modificado) ---
 int N;
-int A[100][100]; // Matriz global, para simplificar el ejemplo
+int A[100][100]; 
 
-// --- Estructura para puntos/objetos espaciales ---
 struct Punto {
     double x, y;
-    int atributo;  // Atributo del punto (ej: tipo, color, etc.)
-    int id;        // ID único del punto
+    int atributo; 
+    int id;       
     
     Punto() : x(0), y(0), atributo(0), id(-1) {}
     Punto(double _x, double _y, int _atributo = 0, int _id = -1) 
@@ -27,15 +25,13 @@ struct Punto {
     }
 };
 
-// Almacén global de puntos
 std::vector<Punto> puntos;
 int next_point_id = 0;
 
-// --- Nodo del QuadTree tradicional (matriz binaria) ---
 class Nodo
 {
 public:
-    int Info; // 0 negro, 1 blanco, 2 gris
+    int Info; 
     Nodo *SI, *SD, *ID, *II;
     Nodo(int I = 0, Nodo *_SI = NULL, Nodo *_SD = NULL, Nodo *_ID = NULL, Nodo *_II = NULL)
     {
@@ -47,7 +43,6 @@ public:
     }
 };
 
-// --- Nodo del QuadTree espacial (para puntos) ---
 struct Rectangulo {
     double x_min, y_min, x_max, y_max;
     
@@ -78,9 +73,9 @@ struct Rectangulo {
 class NodoEspacial {
 public:
     Rectangulo bounds;
-    std::vector<int> indices_puntos; // Índices en el vector 'puntos'
+    std::vector<int> indices_puntos; 
     bool es_hoja;
-    NodoEspacial *hijos[4]; // SI, SD, ID, II
+    NodoEspacial *hijos[4]; 
     
     NodoEspacial(const Rectangulo& b) : bounds(b), es_hoja(true) {
         hijos[0] = hijos[1] = hijos[2] = hijos[3] = NULL;
@@ -108,7 +103,6 @@ public:
     }
     
     void ConstruirEspacial(double x_min, double y_min, double x_max, double y_max) {
-        // Liberar árbol anterior
         if (RaizEspacial) {
             RaizEspacial = NULL;
         }
@@ -116,7 +110,6 @@ public:
         Rectangulo bounds(x_min, y_min, x_max, y_max);
         RaizEspacial = new NodoEspacial(bounds);
         
-        // Insertar todos los puntos
         for (size_t i = 0; i < puntos.size(); i++) {
             InsertarPunto(RaizEspacial, i, bounds, 0);
         }
@@ -125,13 +118,11 @@ public:
     void InsertarPunto(NodoEspacial* nodo, int idx_punto, const Rectangulo& bounds, int nivel) {
         if (nodo == NULL) return;
         
-        // Si es hoja y tiene menos de 4 puntos o nivel muy profundo, añadir punto
         if (nodo->es_hoja && (nodo->indices_puntos.size() < 4 || nivel > 10)) {
             nodo->indices_puntos.push_back(idx_punto);
             return;
         }
         
-        // Si no es hoja, dividir y crear hijos
         if (nodo->es_hoja && nodo->indices_puntos.size() >= 4 && nivel <= 10) {
             nodo->es_hoja = false;
             double midX = (bounds.x_min + bounds.x_max) / 2.0;
@@ -142,7 +133,6 @@ public:
             nodo->hijos[2] = new NodoEspacial(Rectangulo(midX, midY, bounds.x_max, bounds.y_max)); // ID
             nodo->hijos[3] = new NodoEspacial(Rectangulo(midX, bounds.y_min, bounds.x_max, midY)); // II
             
-            // Redistribuir puntos existentes
             std::vector<int> puntos_anteriores = nodo->indices_puntos;
             nodo->indices_puntos.clear();
             
@@ -151,7 +141,6 @@ public:
             }
         }
         
-        // Insertar nuevo punto
         InsertarPuntoEnHijo(nodo, idx_punto);
     }
     
@@ -204,7 +193,6 @@ public:
     }
     
 public:
-    // Consulta de rango rectangular
     void ConsultaRango(NodoEspacial* nodo, const Rectangulo& rango, std::vector<int>& resultados) {
         if (nodo == NULL) return;
         
@@ -225,11 +213,9 @@ public:
         }
     }
     
-    // Vecino más cercano
     void VecinoMasCercano(NodoEspacial* nodo, const Punto& objetivo, int& mejor_idx, double& mejor_dist) {
         if (nodo == NULL) return;
         
-        // Pruning: si la distancia mínima al rectángulo es mayor que la mejor actual, saltar
         double dist_min_bounds = nodo->bounds.distancia_a_punto(objetivo);
         if (dist_min_bounds >= mejor_dist) return;
         
@@ -244,7 +230,6 @@ public:
                 }
             }
         } else {
-            // Ordenar hijos por distancia (heurística)
             std::vector<std::pair<double, int>> distancias_hijos;
             for (int i = 0; i < 4; i++) {
                 if (nodo->hijos[i]) {
@@ -260,7 +245,6 @@ public:
         }
     }
     
-    // Contar por atributo
     int ContarPorAtributo(NodoEspacial* nodo, int atributo_buscado, const Rectangulo* rango = NULL) {
         if (nodo == NULL) return 0;
         
@@ -305,8 +289,6 @@ public:
     }
 };
 
-// --- Interfaz de la Biblioteca (API) para Python ---
-
 QuadTree Q;
 static char string_buffer[8192];
 static std::vector<int> resultados_rango;
@@ -314,7 +296,6 @@ static std::vector<int> resultados_filtro;
 
 extern "C"
 {
-    // === Funciones del QuadTree tradicional (matriz binaria) ===
     
     __declspec(dllexport) void init_grid(int n_size)
     {
@@ -349,9 +330,7 @@ extern "C"
         string_buffer[sizeof(string_buffer) - 1] = '\0';
         return string_buffer;
     }
-    
-    // === Funciones del QuadTree espacial (puntos/objetos) ===
-    
+        
     __declspec(dllexport) void clear_points()
     {
         puntos.clear();
@@ -435,11 +414,9 @@ extern "C"
         resultados_filtro.clear();
         Rectangulo rango(x_min, y_min, x_max, y_max);
         
-        // Primero hacer consulta de rango
         resultados_rango.clear();
         Q.ConsultaRango(Q.RaizEspacial, rango, resultados_rango);
         
-        // Filtrar por atributo
         for (int idx : resultados_rango) {
             if (idx >= 0 && idx < (int)puntos.size() && puntos[idx].atributo == atributo) {
                 resultados_filtro.push_back(idx);
